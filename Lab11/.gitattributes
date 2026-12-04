@@ -1,0 +1,2 @@
+# Linux package files must keep LF endings (dpkg and bash reject CRLF)
+lab11_Zeina_Sleiman/linux/* text eol=lf

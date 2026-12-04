@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WiX Toolset v3 source for helloworld_Zeina_Sleiman.msi -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+
+  <!-- Product: identity and version shown in "Apps / Add or Remove Programs" -->
+  <Product Id="*"
+           Name="HelloWorld Zeina Sleiman"
+           Language="1033"
+           Version="1.0.0.0"
+           Manufacturer="Zeina Sleiman"
+           UpgradeCode="2A41183C-1D76-49FE-8E87-0BB9107723C0">
+
+    <!-- Package: summary information stored in the .msi file -->
+    <Package InstallerVersion="500"
+             Compressed="yes"
+             InstallScope="perMachine"
+             Platform="x64"
+             Description="Hello World application installer"
+             Comments="EECE 435L Lab 11 - Configuration and Deployment Tools" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Property Id="ARPCOMMENTS" Value="Prints Hello, World from Zeina_Sleiman!" />
+    <Property Id="ARPCONTACT" Value="Zeina Sleiman" />
+
+    <!-- Directories: where files go on the target system -->
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLFOLDER" Name="HelloWorld_Zeina_Sleiman">
+          <Directory Id="DOCFOLDER" Name="docs" />
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="AppMenuFolder" Name="HelloWorld Zeina Sleiman" />
+      </Directory>
+    </Directory>
+
+    <!-- Components: the smallest units that Windows Installer installs -->
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="AppExe" Guid="*" Win64="yes">
+        <File Id="HelloWorldExe" Source="build\helloworld.exe" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="DOCFOLDER">
+      <Component Id="ReadmeDoc" Guid="*" Win64="yes">
+        <File Id="ReadmeMd" Source="..\README.md" KeyPath="yes" />
+      </Component>
+      <Component Id="UserGuideDoc" Guid="*" Win64="yes">
+        <File Id="UserGuideTxt" Source="..\user_guide.txt" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="AppMenuFolder">
+      <Component Id="StartMenuShortcuts" Guid="*" Win64="yes">
+        <Shortcut Id="AppShortcut"
+                  Name="HelloWorld Zeina Sleiman"
+                  Description="Run the Hello World application"
+                  Target="[#HelloWorldExe]"
+                  Arguments="--pause"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RemoveFolder Id="RemoveAppMenuFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\ZeinaSleiman\HelloWorld"
+                       Name="installed" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+      <Component Id="GuideShortcutComp" Guid="*" Win64="yes">
+        <Shortcut Id="GuideShortcut"
+                  Name="User Guide"
+                  Target="[#UserGuideTxt]" />
+        <RegistryValue Root="HKCU" Key="Software\ZeinaSleiman\HelloWorld"
+                       Name="guide" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <!-- Features: groups of components that the user installs together -->
+    <Feature Id="ApplicationFeature" Title="Hello World application" Level="1">
+      <ComponentRef Id="AppExe" />
+      <ComponentRef Id="StartMenuShortcuts" />
+    </Feature>
+    <Feature Id="DocumentationFeature" Title="README and user guide" Level="1">
+      <ComponentRef Id="ReadmeDoc" />
+      <ComponentRef Id="UserGuideDoc" />
+      <ComponentRef Id="GuideShortcutComp" />
+    </Feature>
+
+  </Product>
+</Wix>

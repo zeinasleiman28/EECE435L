@@ -1,0 +1,3 @@
+build/
+*.wixobj
+*.wixpdb

@@ -1,0 +1,9 @@
+Package: helloworld-zeina-sleiman
+Version: 1.0
+Section: base
+Priority: optional
+Architecture: amd64
+Maintainer: Zeina Sleiman <zhs13@mail.aub.edu>
+Description: A simple Hello World application
+ Prints "Hello, World from Zeina_Sleiman!" to the console.
+ EECE 435L Lab 11 - Configuration and Deployment Tools.
