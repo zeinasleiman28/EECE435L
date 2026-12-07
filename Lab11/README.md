@@ -10,6 +10,7 @@ Packages a "Hello, World from Zeina_Sleiman!" C program in two installer formats
 | `helloworld_Zeina_Sleiman.deb` | Debian/Ubuntu package, built with `dpkg-deb` in WSL |
 | `source.zip` | Source code: `hello.c`, `README.md` (compile and run steps), `user_guide.txt` |
 | `control` | Copy of the `DEBIAN/control` file used in the DEB package |
+| `screenshots/` | Proof of package creation, installation, execution, and metadata |
 
 The same `hello.c` is compiled with MinGW `gcc` for Windows and with `gcc` for Linux.
 
