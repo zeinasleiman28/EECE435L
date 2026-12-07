@@ -1,0 +1,125 @@
+// Jenkinsfile_Zeina_Sleiman - Lab 10 CI/CD pipeline
+// Stages: Setup -> Lint -> Test -> Coverage -> Security Scan -> Deploy
+//
+// Works on a Linux agent (sh) and on a Windows agent (bat).
+// Works when the project is the repo root, or when it is in
+// Lab10/jenkins_project of the EECE435L repo.
+
+// Run a shell command with sh on Linux/macOS and bat on Windows.
+def run(String cmd) {
+    if (isUnix()) {
+        sh cmd
+    } else {
+        bat cmd
+    }
+}
+
+// Path to the python executable inside the virtual environment.
+def venvPython() {
+    return isUnix() ? "${env.VIRTUAL_ENV}/bin/python" : "${env.VIRTUAL_ENV}\\Scripts\\python.exe"
+}
+
+pipeline {
+    agent any
+
+    environment {
+        VIRTUAL_ENV = 'venv'
+    }
+
+    stages {
+        stage('Setup') {
+            steps {
+                script {
+                    env.PROJECT_DIR = fileExists('app.py') ? '.' : 'Lab10/jenkins_project'
+                    echo "Project folder: ${env.PROJECT_DIR}"
+                    dir(env.PROJECT_DIR) {
+                        if (!fileExists(env.VIRTUAL_ENV)) {
+                            run "${isUnix() ? 'python3' : 'python'} -m venv ${env.VIRTUAL_ENV}"
+                        }
+                        run "${venvPython()} -m pip install --upgrade pip"
+                        run "${venvPython()} -m pip install -r requirements.txt"
+                    }
+                }
+            }
+        }
+
+        stage('Lint') {
+            steps {
+                script {
+                    dir(env.PROJECT_DIR) {
+                        run "${venvPython()} -m flake8 app.py deploy.py tests"
+                    }
+                }
+            }
+        }
+
+        stage('Test') {
+            steps {
+                script {
+                    dir(env.PROJECT_DIR) {
+                        run "${venvPython()} -m pytest -v"
+                    }
+                }
+            }
+        }
+
+        stage('Coverage') {
+            steps {
+                script {
+                    dir(env.PROJECT_DIR) {
+                        // Settings (source, omitted files, excluded lines) are in .coveragerc
+                        run "${venvPython()} -m coverage run -m pytest"
+                        // Print the report in the console and fail if coverage is under 80%
+                        run "${venvPython()} -m coverage report -m --fail-under=80"
+                        run "${venvPython()} -m coverage html -d coverage_html"
+                        run "${venvPython()} -m coverage xml -o coverage.xml"
+                    }
+                    archiveArtifacts artifacts: "${env.PROJECT_DIR}/coverage.xml, ${env.PROJECT_DIR}/coverage_html/**",
+                                     allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Security Scan') {
+            steps {
+                script {
+                    dir(env.PROJECT_DIR) {
+                        // Save a full report as a build artifact (never fails the build)
+                        run "${venvPython()} -m bandit -r . -x ./${env.VIRTUAL_ENV},./tests -f txt -o bandit_report.txt --exit-zero"
+                        run "${venvPython()} -m bandit -r . -x ./${env.VIRTUAL_ENV},./tests -f json -o bandit_report.json --exit-zero"
+                    }
+                    archiveArtifacts artifacts: "${env.PROJECT_DIR}/bandit_report.*", allowEmptyArchive: true
+                    dir(env.PROJECT_DIR) {
+                        // Gate: fail the build if bandit finds a medium or high severity issue
+                        run "${venvPython()} -m bandit -r . -x ./${env.VIRTUAL_ENV},./tests --severity-level medium"
+                    }
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                script {
+                    echo "Deploying application..."
+                    dir(env.PROJECT_DIR) {
+                        // Local deployment: copies the app to ~/jenkins_deploy/jenkins_project
+                        // (set DEPLOY_DIR to change the target) and runs a smoke test.
+                        run "${venvPython()} deploy.py"
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Pipeline finished: all stages passed.'
+        }
+        failure {
+            echo 'Pipeline failed: see the stage logs above.'
+        }
+        always {
+            cleanWs()
+        }
+    }
+}
